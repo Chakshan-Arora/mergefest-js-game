@@ -106,10 +106,11 @@ export function createRenderer(canvas) {
       if (h) {
         inTiles(T, h.col + 0.5, h.row + 0.5, false, () => drawKnocked(ctx, h.face, now - knock.start));
       } else {
-        const blink = state.safe > 0 && Math.floor(state.safe * 10) % 2 === 1;
+        const blink = !still && state.safe > 0 && Math.floor(state.safe * 10) % 2 === 1;
         const arc = Math.sin(p.hop * Math.PI);
         if (!blink) {
           inTiles(T, px, py, false, () => {
+            if (still && state.safe > 0) ctx.globalAlpha = 0.5;
             ctx.scale(1 - 0.1 * arc, 1 + 0.14 * arc); // stretch mid-hop
             drawStudent(ctx, p.face, arc * 0.16);
           });
