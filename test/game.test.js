@@ -814,13 +814,12 @@ test('a monkey steals the ID card, stepping on it picks it up, and without it th
 });
 
 test('arriving at the mess without the ID card falls back to the canteen, unless already closed', () => {
-  const { game, of } = listen(7);
+  const { game } = listen(7);
   emptyBoard(game);
   game.state.card = { col: 1, row: 10 };
   walkToTheTop(game);
   assert.equal(game.state.meal.place, 'canteen');
   assert.equal(game.state.meal.noId, true);
-  assert.equal(of('toast').at(-1)[0].id, 'noId');
 
   // If the mess already closed, the reason is 'late' (closing comes first).
   const late = listen(7).game;

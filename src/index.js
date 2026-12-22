@@ -136,6 +136,7 @@ class CrossToTheMess extends HTMLElement {
         } else if (type === 'arrive') {
           if (run.date) crossings.push(data);
           view.hideToast();
+          if (data.noId) view.toast([{ id: 'noId' }]);
           renderer.setKeepOut(view.keepOutRects());
         } else if (type === 'toast') {
           view.toast(data);
