@@ -89,10 +89,10 @@ export default {
     'Knocked over by someone training for the inter-bhawan run.',
   ],
   'hit.monkey': [
-    'A monkey ran off with your ID card.',
     'A monkey took your chips and your dignity.',
     'A monkey grabbed your phone. It is on the MGCL roof now.',
   ],
+  'hit.monkeyCard': 'A monkey took your ID.',
   'hit.crowd': [
     'Swept away by the Thomso crowd.',
     'You walked into a group dancing to the soundcheck.',
@@ -167,6 +167,8 @@ export default {
   chai: 'Chai! More time',
   chaiLate: 'Chai!',
   life: '+1 life',
+  cardFound: 'ID!',
+  noId: 'No ID, no entry.',
 
   // Daily challenge results and clipboard feedback.
   dailyResult: 'Cross to the Mess · {date}\nDay {day} · {score} pts\n{meals}',
@@ -230,6 +232,11 @@ export default {
   'say.lives': '{lives} lives.',
   'say.mess': 'Mess reached. Dinner: {menu}.',
   'say.canteen': 'Canteen reached. Dinner: {menu}.',
+  'say.cardLost': 'ID {dir}.',
+  id: 'ID {mark}',
+  'dir.up': '{n} up',
+  'dir.left': '{n} left',
+  'dir.right': '{n} right',
   'say.day': 'Day {day}. {bhawan} mess.',
   'say.closes': '{closesAt} seconds.',
   'say.closesSooner': 'Now only {closesAt} seconds.',

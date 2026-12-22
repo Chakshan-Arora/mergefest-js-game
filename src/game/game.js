@@ -1,5 +1,5 @@
 import { COLS, ROWS, START, LIVES, HOP_TIME, HOLD_STEP, COUNTDOWN, SAFE_TIME, WIN_PAUSE, HURT_TIME, RUSH_GAP, BUMP_GAP, SNACKS, DINNER, SOON, STORM, MORNING_EVERY } from './config.js';
-import { generateDay, morningSeed, advanceLanes, hitAt, blockerAt, isPuddle, approachingTraffic } from './level.js';
+import { generateDay, morningSeed, advanceLanes, hitAt, blockerAt, isPuddle, approachingTraffic, dropCard } from './level.js';
 import { createRng } from '../engine/rng.js';
 import { CANTEEN } from '../data/menus.js';
 
@@ -195,6 +195,11 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     const { area } = state.level.lanes[row];
     Object.assign(p, { fromCol: p.col, fromRow: p.row, col, row, hop: 0, slide });
     if (!slide) emit('hop'); // one per step taken; feet stay down in a slide
+    if (state.card && state.card.col === col && state.card.row === row) {
+      state.card = null;
+      addFx('text', col + 0.5, row - 0.1, { says: { id: 'cardFound' }, big: true });
+      emit('card', null);
+    }
     if (row === 0) arrive();
     else if (area && area !== from) emit('area', area);
     return 'moved';
@@ -299,15 +304,17 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
   function arrive() {
     gain(state.player.col, 0);
     const { level } = state;
-    const late = level.closed;
-    const bonus = late ? DINNER.canteen : DINNER.mess + Math.round((level.closesAt - state.clock) * DINNER.perSecond);
+    const noId = !level.closed && Boolean(state.card);
+    const canteen = level.closed || noId;
+    const bonus = canteen ? DINNER.canteen : DINNER.mess + Math.round((level.closesAt - state.clock) * DINNER.perSecond);
     state.score += bonus;
     state.mode = 'won';
     stopHold();
     state.wait = WIN_PAUSE;
     state.meal = {
-      place: late ? 'canteen' : 'mess',
-      menu: late ? rng.pick(CANTEEN).name : level.menu,
+      place: canteen ? 'canteen' : 'mess',
+      ...(noId && { noId }),
+      menu: canteen ? rng.pick(CANTEEN).name : level.menu,
       bhawan: level.bhawan,
       bonus,
       time: state.clock,
@@ -345,8 +352,12 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
   function hit(lane, thing) {
     const kind = thing.kind || lane.kind;
     const asleep = kind === 'dog' && lane.nap && lane.nap.sleeping;
-    const says = { id: `hit.${asleep ? 'dogAsleep' : kind}`, roll: rng.next() };
     const p = state.player;
+    // Practice has no way to say where the card fell, so monkeys leave it alone there.
+    const drop = kind === 'monkey' && !state.practice && state.lives > 1 && !state.card && !state.level.closed
+      ? dropCard(state.level.lanes, p.col, p.row, state.level.closesAt - state.clock)
+      : null;
+    const says = drop ? { id: 'hit.monkeyCard' } : { id: `hit.${asleep ? 'dogAsleep' : kind}`, roll: rng.next() };
     state.lives -= 1;
     state.queued = null;
     stopHold();
@@ -355,6 +366,10 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     state.shake = 0.35;
     state.rush = noRush();
     addFx('bonk', p.col + 0.5, p.row + 0.5);
+    if (drop) {
+      state.card = drop;
+      emit('card', drop);
+    }
     emit('hit', kind);
     if (state.lives <= 0) return end(says);
     emit('toast', [says, { id: 'back', place: state.level.start }]);
@@ -504,6 +519,7 @@ function newDay() {
     furthest: START.row,
     queued: null,
     meal: null,
+    card: null,
     rush: noRush(),
     fx: [],
   };

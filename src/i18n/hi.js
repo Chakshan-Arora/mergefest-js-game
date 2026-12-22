@@ -84,10 +84,10 @@ export default {
     'इंटर-भवन रेस की तैयारी चल रही थी। पहली बाधा: तुम।',
   ],
   'hit.monkey': [
-    'बंदर तुम्हारा ID कार्ड लेकर भाग गया।',
     'बंदर चिप्स भी ले गया और इज़्ज़त भी।',
     'बंदर ने फ़ोन छीन लिया। अब वह MGCL की छत पर है।',
   ],
+  'hit.monkeyCard': 'बंदर तुम्हारा ID कार्ड लेकर भाग गया।',
   'hit.crowd': [
     'Thomso की भीड़ बहा ले गई।',
     'साउंडचेक पर नाचती टोली से सीधी टक्कर।',
@@ -156,6 +156,8 @@ export default {
   chai: 'चाय! थोड़ा और समय',
   chaiLate: 'चाय!',
   life: '+1 जान',
+  cardFound: 'ID!',
+  noId: 'ID नहीं, तो एंट्री नहीं।',
 
   dailyResult: 'Cross to the Mess · {date}\nदिन {day} · {score} पॉइंट\n{meals}',
   'meal.mess': '🍛 मेस',
@@ -231,4 +233,9 @@ export default {
   'say.day': 'दिन {day}। {bhawan} मेस।',
   'say.closes': '{closesAt} सेकंड।',
   'say.closesSooner': 'अब सिर्फ़ {closesAt} सेकंड।',
+  'say.cardLost': 'ID {dir}।',
+  id: 'ID {mark}',
+  'dir.up': '{n} ऊपर',
+  'dir.left': '{n} बाएँ',
+  'dir.right': '{n} दाएँ',
 };
