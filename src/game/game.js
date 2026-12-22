@@ -353,7 +353,8 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     const kind = thing.kind || lane.kind;
     const asleep = kind === 'dog' && lane.nap && lane.nap.sleeping;
     const p = state.player;
-    const drop = kind === 'monkey' && state.lives > 1 && !state.card && !state.level.closed
+    // Practice has no way to say where the card fell, so monkeys leave it alone there.
+    const drop = kind === 'monkey' && !state.practice && state.lives > 1 && !state.card && !state.level.closed
       ? dropCard(state.level.lanes, p.col, p.row, state.level.closesAt - state.clock)
       : null;
     const says = drop ? { id: 'hit.monkeyCard' } : { id: `hit.${asleep ? 'dogAsleep' : kind}`, roll: rng.next() };
@@ -487,7 +488,7 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     }
   }
 
-  return { state, start, restart, pause, resume, move, hold, step };
+  return { state, getUp, start, restart, pause, resume, move, hold, step };
 }
 
 // What a run starts with, the first one and every "Run again".
