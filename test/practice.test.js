@@ -130,7 +130,7 @@ test('practice says the canteen bill', (context) => {
   state.level.lanes[1].blocks = [];
   Object.assign(state.player, { row: 1, col: START.col, fromRow: 1, fromCol: START.col });
   press('ArrowUp');
-  assert.match(heard.at(-1), /^Canteen reached\. Dinner: .*\. Bill: 40 points\./);
+  assert.match(heard.at(-1), /^No ID, no entry\. Canteen reached\. Dinner: .*\. Bill: 40 points\./);
 });
 
 test('practice ends when the canteen shuts, and says why', (context) => {
@@ -138,4 +138,13 @@ test('practice ends when the canteen shuts, and says why', (context) => {
   while (state.mode === 'play') press('Space');
   assert.equal(state.day, 1);
   assert.match(heard.at(-1), /^The canteen shut\. You went to bed hungry\. .*Practice over\./);
+});
+
+test('practice says which meal it is on reaching the mess', (context) => {
+  const { state, heard, press } = practise(context);
+  state.level.lanes[1].trees = [];
+  state.level.lanes[1].blocks = [];
+  Object.assign(state.player, { row: 1, col: START.col, fromRow: 1, fromCol: START.col });
+  press('ArrowUp');
+  assert.match(heard.at(-1), /^Mess reached\. Dinner: /);
 });

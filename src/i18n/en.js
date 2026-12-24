@@ -6,6 +6,10 @@
 //            message called 'blank.value', its words go in instead: {place}
 //            with 'lhc' becomes the text of 'place.lhc'
 //   [...]    one line is picked at random
+//   {when}   'am' in a breakfast run and 'pm' at dinner, for what hit the student
+//   {dish}   'Breakfast' or 'Dinner'. Like {when}, it's English already: other
+//            languages add 'dish.' and 'when.' messages
+
 export const runWords = {
   topRuns: 'Top 5 runs',
   runEntry: '{score} pts · Day {day} · {date}',
@@ -81,7 +85,7 @@ export default {
   'hit.dog': [
     'The dogs were chasing a cycle. You were in the way.',
     'A dog pack on patrol. You lost.',
-    'The dogs decided this road is theirs after 9 pm.',
+    'The dogs decided this road is theirs after 9 {when}.',
   ],
   'hit.dogAsleep': [
     'You stepped on a sleeping dog. Bad idea.',
@@ -89,8 +93,8 @@ export default {
     'That dog was asleep. Now the whole pack is awake.',
   ],
   'hit.jogger': [
-    'An evening jogger at LBS. They did not break stride.',
-    'You walked into the 9 pm walking group at LBS.',
+    'A jogger at LBS. They did not break stride.',
+    'You walked into the 9 {when} walking group at LBS.',
     'Knocked over by someone training for the inter-bhawan run.',
   ],
   'hit.monkey': [
@@ -168,6 +172,11 @@ export default {
   'night.fog': 'Fog has rolled in.',
   'night.storm': "There's a thunderstorm.",
   'night.morning': 'Breakfast run!',
+  'joke.morning': [
+    'Class is over. Now run.',
+    'The prof finished early. Classic.',
+    'You slept in class. Now eat.',
+  ],
   'joke.storm': [
     'Your laundry is still on the roof.',
     'The umbrella is safe and dry in your room.',
@@ -248,8 +257,8 @@ export default {
   'say.points': '{points} points.',
   'say.seconds': '{seconds} more seconds.',
   'say.lives': '{lives} lives.',
-  'say.mess': 'Mess reached. Dinner: {menu}.',
-  'say.canteen': 'Canteen reached. Dinner: {menu}. Bill: {bill} points.',
+  'say.mess': 'Mess reached. {dish}: {menu}.',
+  'say.canteen': 'Canteen reached. {dish}: {menu}. Bill: {bill} points.',
   'say.cardLost': 'ID {dir}.',
   id: 'ID {mark}',
   'dir.up': '{n} up',

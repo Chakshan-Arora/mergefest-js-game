@@ -26,7 +26,7 @@ import { CANTEEN as CANTEEN_MENU } from '../data/menus.js';
 // `state.fx` lists short-lived effects for the renderer (dust, floating
 // text, sparkles); the rules only add them and age them.
 const FX_LIFE = { dust: 0.35, text: 1, sparkle: 0.6, bonk: 0.5, splash: 0.4, traffic: 0.45 };
-export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } = {}) {
+export function createGame({ seed = 1, day = 1, best = 0, onEvent: emit = () => {} } = {}) {
   let dinnerRng = createRng(seed ^ 0x5bd1e995);
   let rng = dinnerRng; // a morning swaps in its own, and leaves this one as it was
   const state = {
@@ -38,7 +38,6 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     blocked: null,
     banner: null,
   };
-  const emit = (type, data) => onEvent(type, data);
   let lastTick = Math.ceil(state.level.closesAt);
   let announced = false; // has a `day` event gone out yet?
 
@@ -329,6 +328,7 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
       bhawan: level.bhawan,
       bonus: student.score - before, // below 0 at the canteen
       time: state.clock,
+      morning: level.morning, // true for breakfast
     };
     emit('arrive', state.meal);
   }
@@ -364,6 +364,7 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     // One toast for all the news: a second one would replace the first.
     const news = hungry ? [hungry] : [];
     if (special()) news.push({ id: `night.${special()}` });
+    if (toMorning) news.push({ id: 'joke.morning', roll: rng.next() });
     if (state.level.storm) news.push({ id: 'joke.storm', roll: state.level.storm.joke });
     if (sooner) news.push({ id: 'sooner', seconds: state.level.closesAt });
     if (news.length) emit('toast', news);
@@ -382,7 +383,7 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent = () => {} } =
     const drop = kind === 'monkey' && !state.practice && student.lives > 1 && !student.card && !state.level.closed
       ? dropCard(state.level.lanes, p.col, p.row, state.level.closesAt - state.clock)
       : null;
-    const says = drop ? { id: 'hit.monkeyCard' } : { id: `hit.${asleep ? 'dogAsleep' : kind}`, roll: rng.next() };
+    const says = drop ? { id: 'hit.monkeyCard' } : { id: `hit.${asleep ? 'dogAsleep' : kind}`, roll: rng.next(), when: state.level.morning ? 'am' : 'pm' };
     student.lives -= 1;
     student.queued = null;
     stopHold(student);

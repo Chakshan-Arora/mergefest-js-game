@@ -1,4 +1,4 @@
-import { SPRITES, drawStudent, drawGround, drawTree, drawLamp, drawLandmark, glow, inTiles } from './sprites/index.js';
+import { SPRITES, drawStudent, drawGround, drawTree, drawLamp, drawLandmark, glow, inTiles, rect } from './sprites/index.js';
 import { COLS, ROWS, SAFE_TIME, WIN_PAUSE, HOP_TIME } from './game/config.js';
 import { CUE_TIME, KINDS } from './game/kinds.js';
 import { lang } from './i18n/t.js';
@@ -16,6 +16,7 @@ const FOG_HEADLIGHT = 'rgba(255,236,180,0.3)';
 const WET = 'rgba(255,236,180,0.5)';
 const FAINT = 'rgba(190,205,255,0.14)'; // round things without a headlight, in a power cut
 const FLOOD = 'rgba(210,225,255,0.16)';
+const DAY = '#3c4a20'; // the light a morning adds to the ground
 const MIN_TILE = 34; // px; on narrow screens the camera pans sideways instead
 const FOLLOW = 0.62; // keep the student this far down the view
 
@@ -64,9 +65,15 @@ export function createRenderer(canvas) {
   }
 
   function drawCampus(ctx, T, level, rows) {
-    const { lanes } = level;
-    const dark = level.night === 'powercut';
+    const { lanes, morning } = level;
+    const dark = morning || level.night === 'powercut';
     for (const r of rows) drawGround(ctx, T, lanes, r, level);
+    if (morning) {
+      // Daylight, on all the ground but the mess, before anything stands on it.
+      ctx.globalCompositeOperation = 'lighter';
+      rect(ctx, 0, T, COLS * T, ROWS * T, DAY);
+      ctx.globalCompositeOperation = 'source-over';
+    }
 
     for (const r of rows) {
       const lane = lanes[r];
@@ -125,7 +132,7 @@ export function createRenderer(canvas) {
     const T = Math.max(size.width / COLS, MIN_TILE);
     const viewCols = size.width / T;
     const viewRows = size.height / T;
-    const { lanes, night, storm } = state.level;
+    const { lanes, night, storm, morning } = state.level;
     const dark = night === 'powercut' || Boolean(storm);
     const wet = night === 'rain' || Boolean(storm);
     const fog = night === 'fog';
@@ -180,8 +187,7 @@ export function createRenderer(canvas) {
     cam.clock = state.clock;
 
     ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-    ctx.fillStyle = '#1b1838';
-    ctx.fillRect(0, 0, size.width, size.height);
+    rect(ctx, 0, 0, size.width, size.height, '#1b1838');
     const now = performance.now() / 1000;
     const shake = still ? 0 : state.shake * 0.5;
     const ox = cam.x + (Math.random() - 0.5) * shake;
@@ -212,6 +218,8 @@ export function createRenderer(canvas) {
       const lane = lanes[r];
       for (const c of lane.puddles || []) inTiles(ctx, T, c + 0.5, r + 0.5, () => drawPuddle(ctx, still ? 0 : now + c));
       for (const s of lane.snacks || []) inTiles(ctx, T, s.col + 0.5, r + 0.5, () => drawSnack(ctx, s.kind, still ? 0 : now + s.col));
+      // Class is over: students stand about outside the LHC. Nothing here can hit.
+      if (morning && lane.type === 'start') for (const x of [3, 12]) inTiles(ctx, T, x, r + 0.4, () => SPRITES.crowd(ctx, { phase: 0, look: x }));
       if (!lane.ents) continue;
       for (const e of lane.ents) {
         const x = entityX(e);
@@ -240,10 +248,8 @@ export function createRenderer(canvas) {
           inTiles(ctx, T, px, py, () => {
             if (still && state.safe > 0) {
               // Show the remaining protection without blinking.
-              ctx.fillStyle = '#172338';
-              ctx.fillRect(-0.39, -0.82, 0.78, 0.14);
-              ctx.fillStyle = '#80ffde';
-              ctx.fillRect(-0.36, -0.79, 0.72 * state.safe / SAFE_TIME, 0.08);
+              rect(ctx, -0.39, -0.82, 0.78, 0.14, '#172338');
+              rect(ctx, -0.36, -0.79, 0.72 * state.safe / SAFE_TIME, 0.08, '#80ffde');
               ctx.globalAlpha = 0.5;
             }
             ctx.scale(1 - 0.1 * arc, 1 + 0.14 * arc); // stretch mid-hop
@@ -265,8 +271,7 @@ export function createRenderer(canvas) {
       drawDark(ctx, size.width, size.height, T, ox, oy, spots);
       if (light && !still) {
         ctx.globalAlpha = 0.35 * light;
-        ctx.fillStyle = '#e6ebff';
-        ctx.fillRect(0, 0, size.width, size.height);
+        rect(ctx, 0, 0, size.width, size.height, '#e6ebff');
       }
       ctx.restore();
     }
@@ -280,8 +285,10 @@ export function createRenderer(canvas) {
 
     // Night lighting: lamps, floodlights, headlights and buildings. A power cut
     // leaves only the floodlights and headlights, a storm the lamps as well.
+    // None of them are on in the morning.
     ctx.globalCompositeOperation = 'lighter';
-    for (const r of visible) {
+    const lit = morning ? [] : visible;
+    for (const r of lit) {
       const lane = lanes[r];
       const y = (r + 0.5) * T;
       if (lane.type === 'mess' && !dark) {
@@ -316,7 +323,7 @@ export function createRenderer(canvas) {
         for (const e of lane.ents || []) glow(ctx, (entityX(e) + e.len / 2) * T, y, (e.len / 2 + 0.4) * T, FAINT);
       }
     }
-    for (const r of visible) {
+    for (const r of lit) {
       for (const s of lanes[r].snacks || []) glow(ctx, (s.col + 0.5) * T, (r + 0.5) * T, 0.6 * T, 'rgba(255,220,140,0.2)');
     }
     if (dinner) {
@@ -344,7 +351,7 @@ export function createRenderer(canvas) {
       vignette.addColorStop(1, 'rgba(18,14,44,0.45)');
     }
     ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, W, H);
+    if (!morning) ctx.fillRect(0, 0, W, H);
 
     // Draw warnings independently of the vehicle art and above the weather
     // and darkness layers, including hazards approaching the edge of a phone.

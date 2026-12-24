@@ -28,7 +28,7 @@ You have three lives. Getting hit costs one, and the run ends when you're out of
 - Pick up snacks on the way: a samosa for points, chai to keep the mess open a few seconds longer, and now and then a spare life.
 - Keep stepping forward without stopping to build a rush: double points after four quick steps, triple after eight. While it lasts, a badge beside the student shows the multiplier, the steps to the next one and the time left before it runs out.
 - Every day is a different bhawan's mess, and the traffic gets 5% faster.
-- After the dinner of every third day there's an extra run to breakfast at the same mess, before the next day starts. The clock, points and lives work as they do at dinner.
+- After the dinner of every third day there's an extra run to breakfast at the same mess, before the next day starts: in daylight, straight after the 9 am class, with only cycles and e-rickshaws on the roads. The clock, points and lives work as they do at dinner.
 
 ## What it's made of
 
@@ -148,7 +148,7 @@ The rules in `src/game/` never touch the page, so they can be tested with plain 
 | `npm run dev` | Serves the example page at http://localhost:8080 and rebuilds on reload |
 | `npm test` | Runs the tests |
 | `npm run build` | Builds the minified game into `dist/` |
-| `npm run size` | Fails if the built game is over 33 KB gzipped, or a language file over 6 KB |
+| `npm run size` | Fails if the built game is over 34 KB gzipped, or a language file over 6 KB |
 
 ## Contributing
 

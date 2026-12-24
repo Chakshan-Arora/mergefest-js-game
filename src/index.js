@@ -337,7 +337,7 @@ class CrossToTheMess extends HTMLElement {
       unbind?.();
       unfit();
       announcer.stop();
-      view.destroy();
+      view.hideToast();
       synth.suspend();
     };
   }
