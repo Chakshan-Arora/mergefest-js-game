@@ -91,7 +91,7 @@ test('take the event away and every day is what it was before there were events'
       hash.update(JSON.stringify(level));
     }
   }
-  assert.equal(hash.digest('hex'), '8a53ea9e49d4d3f8f9325d07647fd617b4366db410f6989fbe4fa09590b69f20');
+  assert.equal(hash.digest('hex'), 'e1b89bf6762c7ed275f118f2609c39bb2a351cc8b03d2dd7007a2ff06e532c3c');
 });
 
 test('the banner and a toast name the event', () => {

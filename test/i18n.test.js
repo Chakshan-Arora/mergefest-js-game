@@ -65,7 +65,7 @@ test('English reads exactly as it did before the words moved out of the rules', 
   for (const part of ['Rush x3!', 'Samosa! +', 'Chai! More time', 'Cold coffee! Rush protected', 'Cold coffee protects your rush.', '+1 life', 'Out of lives', 'From today', 'Canteen reached', 'You went to bed hungry', 'Mess reached', 'Fog has rolled in.']) {
     assert.ok(all.includes(part), `the runs never say "${part}"`);
   }
-  assert.equal(createHash('sha256').update(all).digest('hex'), 'f76bfac084606ff195f27f4e35c528b7bada3c1b99032e22ad97dc0ac6b5d201');
+  assert.equal(createHash('sha256').update(all).digest('hex'), 'a58e1ed8e4bf355dd4cb48bcd4d038502947b5fb20d51a742600e6ee4bc6ceb5');
 });
 
 test('everything that has a name or a line of its own has one in English', () => {

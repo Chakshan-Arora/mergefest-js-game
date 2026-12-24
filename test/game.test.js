@@ -12,6 +12,7 @@ function emptyBoard(game) {
     if (lane.ents) lane.ents = [];
     if (lane.snacks) lane.snacks = [];
     if (lane.trees) lane.trees = [];
+    if (lane.blocks) lane.blocks = [];
   }
 }
 
@@ -254,6 +255,7 @@ test('a new day waits for the first step', () => {
   assert.equal(game.state.clock, 0);
   assert.equal(game.state.mode, 'ready');
   assert.notEqual(lane.ents[0].x, before);
+  for (const l of game.state.level.lanes) if (l.blocks) l.blocks = [];
   game.move(0, -1);
   run(game, 0.2);
   assert.equal(game.state.mode, 'play');
@@ -422,6 +424,7 @@ test('when the canteen shuts too, it costs a life and the next day starts', () =
   assert.equal(of('day').at(-1).lives, LIVES - 1);
   // The new day has its own countdown, for the mess.
   assert.equal(secondsLeft(state), CLOSES_IN.early);
+  emptyBoard(game);
   game.move(0, -1);
   assert.equal(state.mode, 'play');
 });
@@ -444,6 +447,7 @@ test('a night that ends while the student lies flat starts the next day standing
   Object.assign(state, { hurt: 5, hurtAt: { col: 7, row: 20, face: 0 } });
   run(game, 1);
   assert.deepEqual([state.day, state.hurt, state.hurtAt], [2, 0, null]);
+  emptyBoard(game);
   game.move(0, -1);
   assert.equal(state.player.row, START.row - 1);
 });
