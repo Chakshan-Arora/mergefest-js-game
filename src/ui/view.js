@@ -40,6 +40,7 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 h2{margin:0;line-height:1.2}
 .card p{margin:.6em 0}
 .btn{min-height:44px;padding:0 12px;margin:3px;border-radius:.285rem;background:var(--accent);color:var(--accent-text);font-weight:700}
+.card .btn{padding:0 9px}
 [hidden]{display:none}
 .board:focus-within,:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}.closing.soon,.count.a,.count.b{animation:none}}
@@ -134,23 +135,6 @@ export function createView(root) {
     part.setAttribute('aria-label', t({ id: `label.${name}` }));
   }
 
-  function bindCopy(btn, text, selectEl, announcer) {
-    btn.onclick = async function send() {
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      } catch {
-        // Insecure contexts and denied permission both need manual copy.
-      }
-      if (btn.onclick !== send) return;
-      if (!copied && selectEl) window.getSelection()?.selectAllChildren(selectEl);
-      const message = [{ id: copied ? 'copied' : 'copyFailed' }];
-      write('overlay-text', message);
-      announcer.handle('toast', message);
-    };
-  }
-
   return {
     ...el,
     $, write, t,
@@ -164,7 +148,11 @@ export function createView(root) {
       write('replay', { id: 'watchReplay' });
       write('share', { id: 'shareReplay' });
       replay.onclick = onWatch;
-      bindCopy(share, shareUrl, null, announcer);
+      const done = (id) => {
+        write('overlay-text', [{ id }]);
+        announcer.handle('toast', [{ id }]);
+      };
+      share.onclick = () => navigator.clipboard?.writeText(shareUrl).then(() => done('copied'), () => done('copyFailed')) ?? done('copyFailed');
     },
 
     hud(state) {

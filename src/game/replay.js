@@ -29,7 +29,7 @@ export function createRecorder() {
       if (op >= 4) events.push([tick, op]);
     },
     data() {
-      return { version: REPLAY_VERSION, seed, events: [...events] };
+      return { version: REPLAY_VERSION, seed, events };
     },
   };
 }
