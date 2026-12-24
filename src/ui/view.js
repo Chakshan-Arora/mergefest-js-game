@@ -71,6 +71,8 @@ const HTML = `
       <div data-el="runs"></div>
       <p class="result" data-el="result" hidden></p>
       <button class="btn" type="button" data-el="copy" hidden></button>
+      <button class="btn" type="button" data-el="replay" hidden></button>
+      <button class="btn" type="button" data-el="share" hidden></button>
       <button class="btn" type="button" data-el="overlay-btn"></button>
     </div>
   </div>
@@ -105,6 +107,8 @@ export function createView(root) {
   const $ = (name) => root.querySelector(`[data-el="${name}"]`);
   const toast = $('toast');
   const copy = $('copy');
+  const replay = $('replay');
+  const share = $('share');
   const result = $('result');
   const el = {
     practice: $('practice'),
@@ -130,12 +134,37 @@ export function createView(root) {
     part.setAttribute('aria-label', t({ id: `label.${name}` }));
   }
 
+  function bindCopy(btn, text, selectEl, announcer) {
+    btn.onclick = async function send() {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        // Insecure contexts and denied permission both need manual copy.
+      }
+      if (btn.onclick !== send) return;
+      if (!copied && selectEl) window.getSelection()?.selectAllChildren(selectEl);
+      const message = [{ id: copied ? 'copied' : 'copyFailed' }];
+      write('overlay-text', message);
+      announcer.handle('toast', message);
+    };
+  }
+
   return {
     ...el,
     $, write, t,
     result(text) {
       result.hidden = false;
       result.textContent = text;
+    },
+
+    replayActions(onWatch, shareUrl, announcer) {
+      replay.hidden = share.hidden = false;
+      write('replay', { id: 'watchReplay' });
+      write('share', { id: 'shareReplay' });
+      replay.onclick = onWatch;
+      bindCopy(share, shareUrl, null, announcer);
     },
 
     hud(state) {
@@ -216,8 +245,8 @@ export function createView(root) {
     hideOverlay() {
       this.scores = null;
       $('runs').textContent = '';
-      copy.onclick = null;
-      copy.hidden = result.hidden = true;
+      copy.onclick = replay.onclick = share.onclick = null;
+      copy.hidden = replay.hidden = share.hidden = result.hidden = true;
       $('overlay').hidden = true;
     },
 

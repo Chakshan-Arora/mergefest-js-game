@@ -184,6 +184,11 @@ export default {
   copy: 'Copy result',
   copied: 'Copied',
   copyFailed: 'Copy failed. Copy manually.',
+  watchReplay: 'Watch replay',
+  shareReplay: 'Copy replay link',
+  replayBad: 'This replay link is invalid.',
+  replayOld: 'This replay is from an older version.',
+  play: 'Play',
 
   // Shown until the first move of a run. The board has the keys after a restart.
   'start.click': 'Click the board, or Tab to it and press an arrow key, to start running',
