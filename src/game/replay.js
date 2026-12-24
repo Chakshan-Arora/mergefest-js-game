@@ -29,7 +29,7 @@ export function createRecorder() {
       if (op >= 4) events.push([tick, op]);
     },
     data() {
-      return { version: REPLAY_VERSION, seed, events: events.map((e) => [...e]) };
+      return { version: REPLAY_VERSION, seed, events: [...events] };
     },
   };
 }
@@ -85,12 +85,8 @@ export function decodeReplay(code) {
   if (bin.length < 5) return { error: 'invalid' };
   const version = bin.charCodeAt(0);
   if (version !== REPLAY_VERSION) return { error: 'old', version };
-  const seed = (
-    (bin.charCodeAt(1) << 24) |
-    (bin.charCodeAt(2) << 16) |
-    (bin.charCodeAt(3) << 8) |
-    bin.charCodeAt(4)
-  ) >>> 0;
+  let seed = 0;
+  for (let j = 1; j < 5; j++) seed = seed * 256 + bin.charCodeAt(j);
   const events = [];
   let tick = 0;
   let i = 5;
