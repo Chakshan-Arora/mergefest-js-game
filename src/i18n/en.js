@@ -154,6 +154,7 @@ export default {
   // The end of a run.
   outOfLives: 'Out of lives',
   reached: 'You reached day {day} with {score} points.',
+  cgpa: 'CGPA: {cgpa}.',
   best: 'Best: {best}.',
   newBest: 'New best!',
   campus: 'Campus #{seed}.',
@@ -193,6 +194,7 @@ export default {
   chaiLate: 'Chai!',
   life: '+1 life',
   cardFound: 'ID!',
+  checkpoint: 'Checkpoint!',
   noId: 'No ID, no entry.',
 
   // Daily challenge results and clipboard feedback.
@@ -214,6 +216,7 @@ export default {
   'start.click': 'Click the board, or Tab to it and press an arrow key, to start running',
   'start.keys': 'Press an arrow key to start running',
   'start.touch': 'Tap or swipe sideways',
+  'start.demo': 'Demo ·',
 
   // Parts of campus, for screen readers, and landmarks, as on their signs.
   'place.mess': 'Mess',

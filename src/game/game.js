@@ -381,7 +381,7 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent: emit = () => 
     const p = student.player;
     // Practice has no way to say where the card fell, so monkeys leave it alone there.
     const drop = kind === 'monkey' && !state.practice && student.lives > 1 && !student.card && !state.level.closed
-      ? dropCard(state.level.lanes, p.col, p.row, state.level.closesAt - state.clock)
+      ? dropCard(state.level.lanes, p.col, p.row, state.level.closesAt - state.clock, student.checkpoint || START)
       : null;
     const says = drop ? { id: 'hit.monkeyCard' } : { id: `hit.${asleep ? 'dogAsleep' : kind}`, roll: rng.next(), when: state.level.morning ? 'am' : 'pm' };
     student.lives -= 1;
@@ -398,13 +398,14 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent: emit = () => 
     }
     emit('hit', kind);
     if (student.lives <= 0) return end(student, says);
-    emit('toast', [says, { id: 'back', place: state.level.start }]);
+    emit('toast', [says, { id: 'back', place: student.checkpoint ? 'lbs' : state.level.start }]);
   }
 
-  // After a hit the student lies flat for a moment, then goes back to the start.
+  // After a hit the student lies flat for a moment, then goes back to the start,
+  // or to LBS ground once they've been there today.
   function getUp(student) {
     student.hurtAt = null;
-    student.player = newPlayer();
+    student.player = newPlayer(student.checkpoint || START);
     student.safe = SAFE_TIME;
   }
 
@@ -415,7 +416,7 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent: emit = () => 
     state.best = Math.max(state.best, student.score);
     emit('over', {
       title: { id: 'outOfLives' },
-      text: [says, { id: 'reached', day: state.day, score: student.score }],
+      text: [says, { id: 'reached', day: state.day, score: student.score }, { id: 'cgpa', cgpa: cgpa(student.score) }],
       best: state.best,
       newBest,
     });
@@ -494,6 +495,12 @@ export function createGame({ seed = 1, day = 1, best = 0, onEvent: emit = () => 
       return;
     }
     if (landed) {
+      // The first tile of LBS ground the student lands on is where a hit later
+      // today sends them back to. It's grass, so nothing comes through it.
+      if (!student.checkpoint && lane.area === 'lbs') {
+        student.checkpoint = { col: p.col, row: p.row };
+        addFx('text', p.col + 0.5, p.row - 0.2, { says: { id: 'checkpoint' }, big: true });
+      }
       gain(student, p.col, p.row);
       eatSnack(student, lane, p.col, p.row);
       slip(student);
@@ -560,6 +567,7 @@ function newDay() {
     safe: 0,
     wait: 0,
     furthest: START.row,
+    checkpoint: null, // where a hit sends the student back to, once they reach LBS ground
     queued: null,
     meal: null,
     card: null,
@@ -568,8 +576,8 @@ function newDay() {
   };
 }
 
-function newPlayer() {
-  return { col: START.col, row: START.row, fromCol: START.col, fromRow: START.row, hop: 1, slide: false, face: 0 };
+function newPlayer({ col, row } = START) {
+  return { col, row, fromCol: col, fromRow: row, hop: 1, slide: false, face: 0 };
 }
 
 // Where the student is between two tiles. With `snap`, for reduced motion, a
@@ -603,4 +611,10 @@ export function secondsLeft({ level, clock }) {
 export function timeText(seconds) {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// The score as a CGPA for the game-over card: 4.0 to start, 1 more for every
+// 1000 points, and never past 10.0. Counted in tenths so 2350 gives "6.4".
+export function cgpa(score) {
+  return (Math.min(100, 40 + Math.round(score / 100)) / 10).toFixed(1);
 }

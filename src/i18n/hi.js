@@ -9,6 +9,7 @@
 export default {
   topRuns: 'सर्वश्रेष्ठ 5 खेल',
   runEntry: '{score} अंक · दिन {day} · {date}',
+  'start.demo': 'डेमो ·',
   practice: 'स्क्रीन रीडर के साथ अभ्यास',
   retryPractice: 'अभ्यास लोड नहीं हुआ।',
   direction: '{side}',
@@ -138,6 +139,7 @@ export default {
 
   outOfLives: 'सारी जानें ख़त्म',
   reached: 'सफ़र दिन {day} तक चला, {score} पॉइंट के साथ।',
+  cgpa: 'CGPA: {cgpa}।',
   best: 'बेस्ट: {best}।',
   newBest: 'नया बेस्ट!',
   campus: 'कैंपस #{seed}।',
@@ -175,6 +177,7 @@ export default {
   chaiLate: 'चाय!',
   life: '+1 जान',
   cardFound: 'ID!',
+  checkpoint: 'चेकपॉइंट!',
   noId: 'ID नहीं, तो एंट्री नहीं।',
 
   dailyResult: 'Cross to the Mess · {date}\nदिन {day} · {score} पॉइंट\n{meals}',
