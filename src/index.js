@@ -90,16 +90,16 @@ class CrossToTheMess extends HTMLElement {
     let lastReplay = null;
     const randSeed = () => Math.floor(Math.random() * 2147483646) + 1;
     const seed = run.seed ?? randSeed();
-    const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     let recSeed = seed;
     let recTick = 0;
     let recEvents = [];
-    const recOp = (dc, dr) => DIRS.findIndex(([x, y]) => x === dc && y === dr);
+    const recOp = (dc, dr) => (dc ? (dc > 0 ? 1 : 3) : (dr < 0 ? 0 : 2));
+    const recPush = (op) => { if (!state.paused && !state.countdown) recEvents.push([recTick, op]); };
     const recorder = {
       reset(s) { recSeed = s >>> 0; recTick = 0; recEvents = []; },
-      step(s) { if (!s.paused && !s.countdown) recTick += 1; },
-      move(dc, dr, s) { const op = recOp(dc, dr); if (op >= 0 && !s?.paused && !s?.countdown) recEvents.push([recTick, op]); },
-      hold(dc, dr, s) { const op = dc == null ? 8 : 4 + recOp(dc, dr); if (op >= 4 && !s?.paused && !s?.countdown) recEvents.push([recTick, op]); },
+      step() { if (!state.paused && !state.countdown) recTick += 1; },
+      move(dc, dr) { recPush(recOp(dc, dr)); },
+      hold(dc, dr) { recPush(dc == null ? 8 : 4 + recOp(dc, dr)); },
       data: () => ({ seed: recSeed, events: recEvents }),
     };
     let replayer = null;
@@ -198,9 +198,9 @@ class CrossToTheMess extends HTMLElement {
           }
           showResult();
           view.showOverlay(data.title, [...data.text, { ...data, id: data.newBest ? 'newBest' : 'best' }, { ...state.level, id: 'campus' }], { id: replayer ? 'play' : 'again' });
-          import('./replay.js').then(({ encodeReplay, createPlayer }) => {
+          import('./replay.js').then(({ showReplayActions }) => {
             if (state.mode === 'over') {
-              view.replayActions(() => startReplay(lastReplay, createPlayer), shareUrl(lastReplay, encodeReplay), announcer);
+              showReplayActions(view, announcer, lastReplay, shareUrl, (makePlayer) => startReplay(lastReplay, makePlayer));
             }
           }, () => {});
         }
@@ -271,12 +271,12 @@ class CrossToTheMess extends HTMLElement {
       onMove: (dc, dr) => {
         if (replayer || replayError) return 'rejected';
         const res = game.move(dc, dr);
-        if (res !== 'rejected') recorder.move(dc, dr, state);
+        if (res !== 'rejected') recorder.move(dc, dr);
         return res;
       },
       onHold: (dc, dr) => {
         if (replayer || replayError) return;
-        recorder.hold(dc, dr, state);
+        recorder.hold(dc, dr);
         game.hold(dc, dr);
       },
       onPause: () => (state.paused ? game.resume() : game.pause()),
@@ -309,7 +309,7 @@ class CrossToTheMess extends HTMLElement {
       step(dt) {
         renderer.capture(demo?.state || state);
         if (replayer) replayer.step();
-        else recorder.step(state);
+        else recorder.step();
         game.step(dt);
         // Give the board a second on screen before fetching an optional walk.
         if (eligible && --idle === 0) {

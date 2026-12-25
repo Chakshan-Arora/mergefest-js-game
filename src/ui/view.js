@@ -108,8 +108,6 @@ export function createView(root) {
   const $ = (name) => root.querySelector(`[data-el="${name}"]`);
   const toast = $('toast');
   const copy = $('copy');
-  const replay = $('replay');
-  const share = $('share');
   const result = $('result');
   const el = {
     practice: $('practice'),
@@ -141,22 +139,6 @@ export function createView(root) {
     result(text) {
       result.hidden = false;
       result.textContent = text;
-    },
-
-    replayActions(onWatch, shareUrl, announcer) {
-      replay.hidden = share.hidden = false;
-      write('replay', { id: 'replay' });
-      write('share', { id: 'share' });
-      replay.onclick = onWatch;
-      share.onclick = async () => {
-        let id = 'copyFailed';
-        try {
-          await navigator.clipboard.writeText(shareUrl);
-          id = 'copied';
-        } catch {}
-        write('overlay-text', [{ id }]);
-        announcer.handle('toast', [{ id }]);
-      };
     },
 
     hud(state) {
@@ -237,8 +219,8 @@ export function createView(root) {
     hideOverlay() {
       this.scores = null;
       $('runs').textContent = '';
-      copy.onclick = replay.onclick = share.onclick = null;
-      copy.hidden = replay.hidden = share.hidden = result.hidden = true;
+      copy.onclick = $('replay').onclick = $('share').onclick = null;
+      copy.hidden = $('replay').hidden = $('share').hidden = result.hidden = true;
       $('overlay').hidden = true;
     },
 
