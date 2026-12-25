@@ -6,10 +6,13 @@ function dirOp(dc, dr) {
   return DIRS.findIndex(([x, y]) => x === dc && y === dr);
 }
 
-export function createRecorder() {
-  let seed = 1;
+export function createRecorder(seed = 1) {
   let tick = 0;
   let events = [];
+
+  const push = (op, state) => {
+    if (op >= 0 && !state?.paused && !state?.countdown) events.push([tick, op]);
+  };
 
   return {
     reset(nextSeed) {
@@ -18,19 +21,11 @@ export function createRecorder() {
       events = [];
     },
     step(state) {
-      if (!state.paused && state.countdown === 0) tick += 1;
+      if (!state.paused && !state.countdown) tick += 1;
     },
-    move(dc, dr) {
-      const op = dirOp(dc, dr);
-      if (op >= 0) events.push([tick, op]);
-    },
-    hold(dc, dr) {
-      const op = dc == null ? 8 : 4 + dirOp(dc, dr);
-      if (op >= 4) events.push([tick, op]);
-    },
-    data() {
-      return { version: REPLAY_VERSION, seed, events };
-    },
+    move: (dc, dr, state) => push(dirOp(dc, dr), state),
+    hold: (dc, dr, state) => push(dc == null ? 8 : 4 + dirOp(dc, dr), state),
+    data: () => ({ version: REPLAY_VERSION, seed, events }),
   };
 }
 
@@ -41,69 +36,71 @@ export function createPlayer(replay, game) {
 
   return {
     step() {
-      if (game.state.paused || game.state.countdown > 0) return;
+      const { state } = game;
+      if (state.paused || state.countdown) return;
       while (i < events.length && events[i][0] === tick) {
         const op = events[i++][1];
         if (op < 4) game.move(...DIRS[op]);
-        else if (op < 8) game.hold(...DIRS[op - 4]);
-        else game.hold(null);
+        else game.hold(...(op < 8 ? DIRS[op - 4] : [null]));
       }
       tick += 1;
-    },
-    done() {
-      return i >= events.length;
     },
   };
 }
 
+const bad = { error: 'replayBad' };
+
 export function encodeReplay({ version = REPLAY_VERSION, seed, events }) {
-  const bytes = [version & 255, (seed >>> 24) & 255, (seed >>> 16) & 255, (seed >>> 8) & 255, seed & 255];
-  let prev = 0;
-  for (const [tick, op] of events) {
-    let v = (tick - prev) * 16 + op;
-    prev = tick;
-    do {
-      let b = v % 128;
-      v = Math.floor(v / 128);
-      if (v > 0) b |= 128;
-      bytes.push(b);
-    } while (v > 0);
-  }
   let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let prev = 0;
+  const put = (v) => {
+    do {
+      let b = v & 127;
+      v >>>= 7;
+      if (v) b |= 128;
+      bin += String.fromCharCode(b);
+    } while (v);
+  };
+  put(version);
+  put(seed >>> 0);
+  for (const [tick, op] of events) {
+    put((tick - prev) * 16 + op);
+    prev = tick;
+  }
+  return btoa(bin);
 }
 
 export function decodeReplay(code) {
   let bin;
   try {
-    const b64 = code.replace(/-/g, '+').replace(/_/g, '/');
-    bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+    bin = atob(code);
   } catch {
-    return { error: 'invalid' };
+    return bad;
   }
-  if (bin.length < 5) return { error: 'invalid' };
-  const version = bin.charCodeAt(0);
-  if (version !== REPLAY_VERSION) return { error: 'old', version };
-  let seed = 0;
-  for (let j = 1; j < 5; j++) seed = seed * 256 + bin.charCodeAt(j);
-  const events = [];
-  let tick = 0;
-  let i = 5;
-  while (i < bin.length) {
+  const nums = [];
+  for (let i = 0; i < bin.length; ) {
     let v = 0;
     let shift = 1;
     let b;
     do {
-      if (i >= bin.length) return { error: 'invalid' };
+      if (i >= bin.length) return bad;
       b = bin.charCodeAt(i++);
       v += (b & 127) * shift;
       shift *= 128;
     } while (b & 128);
-    const op = v % 16;
-    if (op > 8) return { error: 'invalid' };
-    tick += Math.floor(v / 16);
+    nums.push(v);
+  }
+  if (nums.length < 3) return bad;
+  const version = nums[0];
+  if (version !== REPLAY_VERSION) return { error: 'replayOld', version };
+  const events = [];
+  let tick = 0;
+  for (let j = 2; j < nums.length; j++) {
+    const v = nums[j];
+    const op = v & 15;
+    if (op > 8) return bad;
+    tick += v >>> 4;
     events.push([tick, op]);
   }
-  return { version, seed, events };
+  return { version, seed: nums[1], events };
 }

@@ -85,17 +85,19 @@ class CrossToTheMess extends HTMLElement {
 
     let run = runOptions(Number(this.getAttribute('seed')), this.hasAttribute('daily'), Date.now());
     const crossings = [];
-    const param = new URLSearchParams(globalThis.location?.search || '').get('replay');
+    const loc = globalThis.location;
+    const param = new URLSearchParams(loc?.search).get('replay');
     const decoded = param ? decodeReplay(param) : null;
     let replayError = decoded?.error || null;
     let lastReplay = decoded && !replayError ? decoded : null;
-    const seed = lastReplay ? lastReplay.seed : (run.seed ?? Math.floor(Math.random() * 2147483646) + 1);
-    const recorder = createRecorder();
-    recorder.reset(seed);
+    const randSeed = () => Math.floor(Math.random() * 2147483646) + 1;
+    const seed = lastReplay ? lastReplay.seed : (run.seed ?? randSeed());
+    const recorder = createRecorder(seed);
     let replayer = null;
+    let myBest = loadBest(storage);
 
     function shareUrl(data) {
-      const u = new URL(globalThis.location?.href || 'http://localhost/');
+      const u = new URL(loc?.href || 'http://x');
       u.searchParams.set('replay', encodeReplay(data));
       return u.href;
     }
@@ -105,7 +107,7 @@ class CrossToTheMess extends HTMLElement {
     view.setMuted(cues.isMuted());
 
     const showResult = () => {
-      if (run.date) view.result(resultText(run.date, state, crossings));
+      if (run.date && !replayer) view.result(resultText(run.date, state, crossings));
     };
 
     const { on, off } = listeners();
@@ -129,13 +131,8 @@ class CrossToTheMess extends HTMLElement {
     let practice;
     const game = createGame({
       seed,
-      best: loadBest(storage),
+      best: myBest,
       onEvent(type, data) {
-        if (type === 'over' && !replayer) {
-          // Another tab may have saved a higher best while this one was open.
-          Object.assign(data, settleBest(storage, data.best, data.newBest));
-          state.best = data.best;
-        }
         announcer.handle(type, data);
         const cue = cues.pick(type, data, state, document.hidden || !visible);
         if (cue) synth.play(cue, data?.dir);
@@ -148,13 +145,14 @@ class CrossToTheMess extends HTMLElement {
           view.hideOverlay();
           if (replayer) view.hideToast();
           else view.prompt([{ id: touch ? 'start.touch' : 'start.keys' }]);
-        } else if (type === 'arrive') {
+        } else if (type === 'arrive' || type === 'hungry') {
           if (run.date) crossings.push(data);
           view.hideToast();
           if (data.noId) view.toast([{ id: 'noId' }]);
         } else if (type === 'toast') {
           view.toast(data);
         } else if (type === 'pause') {
+          if (!replayer) recorder.hold(null);
           synth.suspend();
           view.count(0);
           view.setPaused();
@@ -171,7 +169,13 @@ class CrossToTheMess extends HTMLElement {
         } else if (type === 'resume') {
           view.count(0);
         } else if (type === 'over') {
-          if (!replayer) {
+          if (replayer) {
+            state.best = data.best = myBest;
+            data.newBest = false;
+          } else {
+            // Another tab may have saved a higher best while this one was open.
+            Object.assign(data, settleBest(storage, data.best, data.newBest));
+            myBest = state.best = data.best;
             lastReplay = recorder.data();
             const { score, day } = state;
             const now = Date.now();
@@ -231,12 +235,13 @@ class CrossToTheMess extends HTMLElement {
       surface: canvas,
       onMove: (dc, dr) => {
         if (replayer || replayError) return 'rejected';
-        recorder.move(dc, dr);
-        return game.move(dc, dr);
+        const res = game.move(dc, dr);
+        if (res !== 'rejected') recorder.move(dc, dr, state);
+        return res;
       },
       onHold: (dc, dr) => {
         if (replayer || replayError) return;
-        recorder.hold(dc, dr);
+        recorder.hold(dc, dr, state);
         game.hold(dc, dr);
       },
       onPause: () => (state.paused ? game.resume() : game.pause()),
@@ -247,7 +252,7 @@ class CrossToTheMess extends HTMLElement {
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
     const prompt = [{ id: touch ? 'start.touch' : 'start.click' }];
     if (replayError) {
-      view.showOverlay({ id: replayError === 'old' ? 'replayOld' : 'replayBad' }, [], { id: 'play' });
+      view.showOverlay({ id: replayError }, [], { id: 'play' });
     } else if (!replayer) {
       view.prompt(prompt);
     }
@@ -258,7 +263,7 @@ class CrossToTheMess extends HTMLElement {
         replayer = null;
         if (run.date) run = runOptions(0, true, Date.now());
         crossings.length = 0;
-        const nextSeed = run.date ? run.seed : Math.floor(Math.random() * 2147483646) + 1;
+        const nextSeed = run.date ? run.seed : randSeed();
         game.restart(nextSeed);
         recorder.reset(nextSeed);
       } else game.resume();
@@ -381,8 +386,8 @@ class CrossToTheMess extends HTMLElement {
       unbind?.();
       unfit();
       announcer.stop();
-      view.destroy();
-      synth.suspend();
+      view.hideToast();
+      synth.close();
     };
   }
 
