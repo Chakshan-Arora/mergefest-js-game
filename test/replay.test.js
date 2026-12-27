@@ -38,16 +38,16 @@ test('recorded run with pause, countdown, and held keys replays identically', ()
     return res;
   }
 
-  // Wait in ready mode, move, start holding, then pause with the key still held.
+  // Wait in ready mode, move, start holding, then pause with a hold active.
   stepGame(15);
   doMove(0, -1);
   recorder.hold(0, -1, game.state);
   game.hold(0, -1);
-  stepGame(10);
+  stepGame(2);
 
-  // Pausing stops the hold (even though state.paused is already true); keys pressed while paused or counting down must be ignored.
+  // Pausing stops the hold; keys pressed while paused or counting down must be ignored.
   game.pause();
-  recorder.hold(null, undefined, game.state);
+  recorder.pause();
   doMove(1, 0);
   recorder.hold(1, 0, game.state);
   game.hold(1, 0);
@@ -124,4 +124,50 @@ test('calendar night id is preserved across encode and decode', () => {
     const decoded = decodeReplay(encodeReplay({ version: REPLAY_VERSION, seed: 7, cal, events: [[0, 0]] }));
     assert.equal(decoded.cal, cal);
   }
+});
+
+test('pausing mid-hop drops the queued move from the recording and stays in sync', () => {
+  const seed = 42;
+  const game = createGame({ seed });
+  const recorder = createRecorder(seed);
+
+  function stepGame(ticks = 1) {
+    for (let i = 0; i < ticks; i++) {
+      recorder.step(game.state);
+      game.step(dt);
+    }
+  }
+
+  function doMove(dc, dr) {
+    const res = game.move(dc, dr);
+    if (res !== 'rejected') recorder.move(dc, dr, game.state);
+    return res;
+  }
+
+  // Start a hop, queue a move mid-hop, then pause before the hop finishes.
+  stepGame(15);
+  assert.equal(doMove(-1, 0), 'moved');
+  stepGame(1);
+  assert.equal(doMove(0, -1), 'queued');
+  assert.equal(recorder.data().events.length, 2);
+
+  game.pause();
+  recorder.pause();
+  assert.equal(recorder.data().events.length, 1);
+
+  // Resume, wait out countdown, and verify replay matches live state.
+  game.resume();
+  stepGame(190);
+  const start = game.state.player;
+  const replay = decodeReplay(encodeReplay(recorder.data()));
+  const replayed = createGame({ seed: replay.seed });
+  const player = createPlayer(replay, replayed);
+  for (let i = 0; i < 30; i++) {
+    player.step();
+    replayed.step(dt);
+  }
+  assert.deepEqual(
+    { col: replayed.state.player.col, row: replayed.state.player.row },
+    { col: start.col, row: start.row },
+  );
 });

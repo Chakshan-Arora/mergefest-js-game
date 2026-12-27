@@ -172,7 +172,7 @@ class CrossToTheMess extends HTMLElement {
         } else if (type === 'toast') {
           view.toast(data);
         } else if (type === 'pause') {
-          if (!replayer) recorder.hold(null);
+          if (!replayer) recorder.pause();
           synth.suspend();
           view.count(0);
           view.setPaused();

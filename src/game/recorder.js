@@ -4,6 +4,7 @@ export function createRecorder(seed = 1, cal = null) {
   let tick = 0;
   let events = [];
   let holding = false;
+  let queued = -1;
   const op = (dc, dr) => (dc ? (dc > 0 ? 1 : 3) : (dr < 0 ? 0 : 2));
 
   return {
@@ -13,12 +14,20 @@ export function createRecorder(seed = 1, cal = null) {
       tick = 0;
       events = [];
       holding = false;
+      queued = -1;
     },
     step(state) {
-      if (!state.paused && !state.countdown) tick += 1;
+      if (!state.paused && !state.countdown) {
+        tick += 1;
+        if (!state.queued) queued = -1;
+      }
     },
     move(dc, dr, state) {
-      if (!state?.paused && !state?.countdown) events.push([tick, op(dc, dr)]);
+      if (!state?.paused && !state?.countdown) {
+        if (state?.queued && queued >= 0) events.splice(queued, 1);
+        queued = state?.queued ? events.length : -1;
+        events.push([tick, op(dc, dr)]);
+      }
     },
     hold(dc, dr, state) {
       if (dc == null) {
@@ -30,6 +39,13 @@ export function createRecorder(seed = 1, cal = null) {
         holding = true;
         events.push([tick, 4 + op(dc, dr)]);
       }
+    },
+    pause() {
+      if (queued >= 0) {
+        events.splice(queued, 1);
+        queued = -1;
+      }
+      this.hold(null);
     },
     data: () => ({ version: REPLAY_VERSION, seed, cal, events }),
   };
