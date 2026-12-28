@@ -171,3 +171,67 @@ test('pausing mid-hop drops the queued move from the recording and stays in sync
     { col: start.col, row: start.row },
   );
 });
+
+test('pausing with a key held and resuming without releasing keeps hold locked in both live game and replay', () => {
+  const seed = 42;
+  const game = createGame({ seed });
+  const recorder = createRecorder(seed);
+
+  function stepGame(ticks = 1) {
+    for (let i = 0; i < ticks; i++) {
+      recorder.step(game.state);
+      game.step(dt);
+    }
+  }
+
+  function doMove(dc, dr) {
+    const res = game.move(dc, dr);
+    if (res !== 'rejected') recorder.move(dc, dr, game.state);
+    return res;
+  }
+
+  // Hold a direction, pause with it still down, then resume without releasing.
+  stepGame(15);
+  doMove(-1, 0);
+  recorder.hold(-1, 0, game.state);
+  game.hold(-1, 0);
+  stepGame(2);
+
+  game.pause();
+  recorder.pause();
+  stepGame(10);
+
+  game.resume();
+  stepGame(190);
+
+  // Pressing another direction without releasing the first must be ignored by both live game and replay.
+  recorder.hold(1, 0, game.state);
+  game.hold(1, 0);
+  const before = { col: game.state.player.col, row: game.state.player.row };
+  stepGame(40);
+  assert.deepEqual({ col: game.state.player.col, row: game.state.player.row }, before);
+
+  // Releasing during pause/countdown must be recorded and unlock future holds.
+  game.pause();
+  recorder.pause();
+  recorder.hold(null, undefined, game.state);
+  game.hold(null);
+  game.resume();
+  stepGame(190);
+  recorder.hold(1, 0, game.state);
+  game.hold(1, 0);
+  stepGame(40);
+  assert.notDeepEqual({ col: game.state.player.col, row: game.state.player.row }, before);
+
+  const replay = decodeReplay(encodeReplay(recorder.data()));
+  const replayed = createGame({ seed: replay.seed });
+  const player = createPlayer(replay, replayed);
+  for (let i = 0; i < 97; i++) {
+    player.step();
+    replayed.step(dt);
+  }
+  assert.deepEqual(
+    { col: replayed.state.player.col, row: replayed.state.player.row },
+    { col: game.state.player.col, row: game.state.player.row },
+  );
+});

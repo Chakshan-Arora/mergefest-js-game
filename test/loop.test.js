@@ -563,3 +563,46 @@ test('removing the game closes its audio context, and a remount makes a new one'
   board.disconnectedCallback();
   assert.deepEqual(contexts.map((c) => c.state), ['closed', 'closed']);
 });
+
+test('watching a replay a second time clears holdLock from the first watch', async (t) => {
+  const { board, canvas, frame, intersect } = await mountBoard(t);
+  const { state } = board.game;
+  const get = name => board.shadowRoot.querySelector(`[data-el="${name}"]`);
+  intersect(true);
+  canvas.focus();
+
+  // Hold ArrowLeft so the run includes a held walk and ends with the key still held.
+  let now = 0;
+  press('ArrowLeft');
+  for (let i = 0; i < 20; i++) frame((now += 20));
+  const walkedCol = state.player.col;
+  assert.ok(walkedCol < START.col, 'held key walked left before ending');
+
+  const endWithHit = () => {
+    state.lives = 1;
+    for (const [r, c] of [[state.player.fromRow, state.player.fromCol], [state.player.row, state.player.col]]) {
+      state.level.lanes[r] = {
+        type: 'road', kind: 'cycle', dir: 1, speed: 0,
+        ents: [{ x: c, len: 1, phase: 0 }],
+      };
+    }
+    board.game.step(1 / 60);
+    assert.equal(state.mode, 'over');
+  };
+  endWithHit();
+
+  await import('../src/replay.js');
+  await new Promise(resolve => setImmediate(resolve));
+
+  const watchOnce = async () => {
+    await get('replay').onclick();
+    for (let i = 0; i < 20; i++) frame((now += 20));
+    const midCol = state.player.col;
+    endWithHit();
+    return midCol;
+  };
+
+  assert.equal(await watchOnce(), walkedCol);
+  assert.equal(await watchOnce(), walkedCol);
+  board.disconnectedCallback();
+});

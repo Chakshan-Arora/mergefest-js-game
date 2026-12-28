@@ -45,7 +45,6 @@ export function createRecorder(seed = 1, cal = null) {
         events.splice(queued, 1);
         queued = -1;
       }
-      this.hold(null);
     },
     data: () => ({ version: REPLAY_VERSION, seed, cal, events }),
   };

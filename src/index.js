@@ -226,6 +226,7 @@ class CrossToTheMess extends HTMLElement {
       calendar = data.cal ? (calendarModule?.calendarEvent(null, data.cal) || null) : null;
       replayer = makePlayer(data, game);
       crossings.length = 0;
+      game.hold(null);
       game.restart(data.seed, calendar);
       focusGame();
     }
