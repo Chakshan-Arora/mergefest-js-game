@@ -8,14 +8,6 @@ export function createRecorder(seed = 1, cal = null) {
   const op = (dc, dr) => (dc ? (dc > 0 ? 1 : 3) : (dr < 0 ? 0 : 2));
 
   return {
-    reset(nextSeed, nextCal = null) {
-      seed = nextSeed >>> 0;
-      cal = nextCal;
-      tick = 0;
-      events = [];
-      holding = false;
-      queued = -1;
-    },
     step(state) {
       if (!state.paused && !state.countdown) {
         tick += 1;

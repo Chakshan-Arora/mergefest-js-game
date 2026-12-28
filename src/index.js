@@ -108,13 +108,8 @@ class CrossToTheMess extends HTMLElement {
     let calendar = calendarModule?.calendarEvent(run.date);
     const announcer = createAnnouncer(view.announce);
     const crossings = [];
-    const loc = globalThis.location;
-    const param = new URLSearchParams(loc?.search).get('replay');
-    let replayError = null;
+    const param = new URLSearchParams(globalThis.location?.search).get('replay');
     let lastReplay = null;
-    const randSeed = () => Math.floor(Math.random() * 2147483646) + 1;
-    const seed = run.seed ?? randSeed();
-    const recorder = createRecorder(seed, calendar?.id || null);
     let replayer = null;
     let myBest = loadBest(storage);
 
@@ -146,7 +141,7 @@ class CrossToTheMess extends HTMLElement {
 
     let practice, demo;
     const game = createGame({
-      seed,
+      seed: run.seed,
       calendar,
       best: myBest,
       onEvent(type, data) {
@@ -197,23 +192,22 @@ class CrossToTheMess extends HTMLElement {
             Object.assign(data, settleBest(storage, data.best, data.newBest));
             myBest = state.best = data.best;
             lastReplay = recorder.data();
-            const { score, day } = state;
             const now = Date.now();
             // Record the finish even if the player restarts while the card loads.
             import('./runs.js').then(({ finish }) => {
-              finish(score, day, now, state.mode === 'over' && view, announcer, lang, en);
+              finish(state.score, state.day, now, state.mode === 'over' && view, announcer, lang, en);
             }, () => {});
           }
           showResult();
           const text = [...data.text, { ...data, id: data.newBest ? 'newBest' : 'best' }, { ...state.level, id: 'campus' }];
-          if (!replayer && calendar) text.push({ id: 'campusDate', date: run.date });
-          if (!replayer && calendarFailed) text.push({ id: 'calendarFailed' });
+          if (!replayer) {
+            if (calendar) text.push({ id: 'campusDate', date: run.date });
+            if (calendarFailed) text.push({ id: 'calendarFailed' });
+          }
           view.showOverlay(data.title, text, { id: replayer ? 'play' : 'again' });
           import('./replay.js').then(({ replayWords, showReplayActions }) => {
             Object.assign(en, replayWords);
-            if (state.mode === 'over') {
-              showReplayActions(view, announcer, lastReplay, loc?.href || 'http://x', (makePlayer) => startReplay(lastReplay, makePlayer));
-            }
+            if (state.mode === 'over') showReplayActions(view, announcer, lastReplay, startReplay);
           }, () => {});
         }
         syncLoop();
@@ -221,23 +215,19 @@ class CrossToTheMess extends HTMLElement {
     });
 
     const { state } = game;
-    async function startReplay(data, makePlayer) {
-      if (data.cal && !calendarModule) calendarModule = await import('./calendar.js').catch(() => null);
-      calendar = data.cal ? (calendarModule?.calendarEvent(null, data.cal) || null) : null;
+    let recorder = createRecorder(state.level.seed, calendar?.id || null);
+    function startReplay(data, makePlayer, cal) {
+      lastReplay = data;
       replayer = makePlayer(data, game);
       crossings.length = 0;
       game.hold(null);
-      game.restart(data.seed, calendar);
+      game.restart(data.seed, calendar = cal);
       focusGame();
     }
     if (param) {
       import('./replay.js').then(({ replayWords, bootReplay }) => {
         Object.assign(en, replayWords);
-        bootReplay(
-          param,
-          (err) => { replayError = err; view.showOverlay({ id: err }, [], { id: 'play' }); },
-          (decoded, makePlayer) => { lastReplay = decoded; startReplay(decoded, makePlayer); },
-        );
+        bootReplay(param, view, () => { replayer = 1; }, startReplay);
       }, () => {});
     }
     on(view.pauseButton, 'click', game.pause);
@@ -282,13 +272,13 @@ class CrossToTheMess extends HTMLElement {
     const input = {
       surface: canvas,
       onMove: (dc, dr) => {
-        if (replayer || replayError) return 'rejected';
+        if (replayer) return 'rejected';
         const res = game.move(dc, dr);
         if (res !== 'rejected') recorder.move(dc, dr, state);
         return res;
       },
       onHold: (dc, dr) => {
-        if (replayer || replayError) return;
+        if (replayer) return;
         recorder.hold(dc, dr, state);
         game.hold(dc, dr);
       },
@@ -306,8 +296,7 @@ class CrossToTheMess extends HTMLElement {
     if (!param) view.prompt(prompt());
 
     on(view.overlayButton, 'click', async () => {
-      if (replayError || state.mode === 'over') {
-        replayError = null;
+      if (replayer || state.mode === 'over') {
         replayer = null;
         run = options();
         const pending = !calendarModule && calendarFor(run);
@@ -323,9 +312,8 @@ class CrossToTheMess extends HTMLElement {
         }
         calendar = calendarModule?.calendarEvent(run.date) || null;
         crossings.length = 0;
-        const nextSeed = run.date ? run.seed : randSeed();
-        game.restart(nextSeed, calendar);
-        recorder.reset(nextSeed, calendar?.id || null);
+        game.restart(run.seed, calendar);
+        recorder = createRecorder(state.level.seed, calendar?.id || null);
       } else game.resume();
       canvas.focus();
     });
@@ -337,7 +325,7 @@ class CrossToTheMess extends HTMLElement {
     const loop = startLoop({
       step(dt) {
         renderer.capture(demo?.state || state);
-        if (replayer) replayer.step();
+        if (replayer) replayer.step?.();
         else recorder.step(state);
         game.step(dt);
         // Give the board a second on screen before fetching an optional walk.

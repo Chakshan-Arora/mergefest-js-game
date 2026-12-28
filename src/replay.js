@@ -15,10 +15,14 @@ function ensureBtn(view, name) {
   return btn;
 }
 
-export function showReplayActions(view, announcer, data, href, onWatch) {
-  ensureBtn(view, 'replay').onclick = () => onWatch(createPlayer);
+async function resolveCal(id) {
+  return id ? (await import('./calendar.js').catch(() => null))?.calendarEvent(null, id) || null : null;
+}
+
+export function showReplayActions(view, announcer, data, onWatch) {
+  ensureBtn(view, 'replay').onclick = async () => onWatch(data, createPlayer, await resolveCal(data.cal));
   ensureBtn(view, 'share').onclick = async () => {
-    const u = new URL(href);
+    const u = new URL(globalThis.location?.href || 'http://x');
     u.searchParams.set('replay', encodeReplay(data));
     let id = 'copyFailed';
     try {
@@ -30,8 +34,10 @@ export function showReplayActions(view, announcer, data, href, onWatch) {
   };
 }
 
-export function bootReplay(param, onError, onReady) {
+export async function bootReplay(param, view, onBlock, onReady) {
   const decoded = decodeReplay(param);
-  if (decoded.error) onError(decoded.error);
-  else onReady(decoded, createPlayer);
+  if (decoded.error) {
+    onBlock();
+    view.showOverlay({ id: decoded.error }, [], { id: 'play' });
+  } else onReady(decoded, createPlayer, await resolveCal(decoded.cal));
 }
