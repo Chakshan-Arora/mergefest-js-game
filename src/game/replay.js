@@ -18,6 +18,7 @@ export function createPlayer(replay, game) {
       while (i < events.length && events[i][0] === tick) {
         const op = events[i++][1];
         if (op < 4) game.move(...DIRS[op]);
+        else if (op === 9) game.hold(false);
         else game.hold(...(op < 8 ? DIRS[op - 4] : [null]));
       }
       tick += 1;
@@ -76,7 +77,7 @@ export function decodeReplay(code) {
   for (let j = 3; j < nums.length; j++) {
     const v = nums[j];
     const op = v & 15;
-    if (op > 8) return bad;
+    if (op > 9) return bad;
     tick += v >>> 4;
     events.push([tick, op]);
   }

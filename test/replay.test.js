@@ -153,7 +153,8 @@ test('pausing mid-hop drops the queued move from the recording and stays in sync
 
   game.pause();
   recorder.pause();
-  assert.equal(recorder.data().events.length, 1);
+  assert.equal(recorder.data().events.length, 2);
+  assert.equal(recorder.data().events[1][1], 9);
 
   // Resume, wait out countdown, and verify replay matches live state.
   game.resume();
@@ -226,7 +227,7 @@ test('pausing with a key held and resuming without releasing keeps hold locked i
   const replay = decodeReplay(encodeReplay(recorder.data()));
   const replayed = createGame({ seed: replay.seed });
   const player = createPlayer(replay, replayed);
-  for (let i = 0; i < 97; i++) {
+  for (let i = 0; i < 117; i++) {
     player.step();
     replayed.step(dt);
   }

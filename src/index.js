@@ -141,7 +141,7 @@ class CrossToTheMess extends HTMLElement {
 
     let practice, demo;
     const game = createGame({
-      seed: run.seed,
+      seed: run.seed ?? Math.floor(Math.random() * 2147483646) + 1,
       calendar,
       best: myBest,
       onEvent(type, data) {
@@ -296,7 +296,7 @@ class CrossToTheMess extends HTMLElement {
     if (!param) view.prompt(prompt());
 
     on(view.overlayButton, 'click', async () => {
-      if (replayer || state.mode === 'over') {
+      if (state.mode === 'over' || (replayer && !state.paused)) {
         replayer = null;
         run = options();
         const pending = !calendarModule && calendarFor(run);
