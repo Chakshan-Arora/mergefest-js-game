@@ -5,7 +5,7 @@ import { createRecorder } from './game/recorder.js';
 import { runOptions } from './game/daily.js';
 import { resultText } from './ui/result.js';
 import { calendarNight } from './data/calendar.js';
-import { createRenderer } from './render.js';
+import { createRenderer, loadScenes } from './render.js';
 import { createView } from './ui/view.js';
 import { createAnnouncer } from './ui/announcer.js';
 import { startLoop } from './engine/loop.js';
@@ -46,9 +46,12 @@ const LANGS = [
 const here = document.currentScript?.src || document.baseURI;
 const games = new Set(); // what to call when the language changes, one per game
 
+// A winter night can be foggy from the first draw, so its fog comes with the
+// calendar instead of on the first step.
 function calendarFor(run) {
-  if (!calendarNight(run.date)) return null;
-  return import('./calendar.js').then((module) => {
+  const night = calendarNight(run.date);
+  if (!night) return null;
+  return Promise.all([import('./calendar.js'), night === 'winter' && loadScenes()]).then(([module]) => {
     Object.assign(en, module.calendarWords);
     return module;
   }, () => null);
@@ -151,6 +154,8 @@ class CrossToTheMess extends HTMLElement {
 
         // A blocked move takes over too. A touch that becomes a scroll does not.
         if (type === 'start' || type === 'bump') stopDemo();
+        // Someone is playing. Each new day tries again if the fetch failed.
+        if (type === 'start' || type === 'bump' || type === 'day') loadScenes();
         if (type === 'start') {
           view.practice.hidden = true;
           view.hidePrompt();
@@ -215,6 +220,8 @@ class CrossToTheMess extends HTMLElement {
     });
 
     const { state } = game;
+    const rawPause = game.pause;
+    game.pause = () => rawPause(Boolean(replayer));
     let recorder = createRecorder(state.level.seed, calendar?.id || null);
     function startReplay(data, makePlayer, cal) {
       lastReplay = data;
@@ -370,8 +377,9 @@ class CrossToTheMess extends HTMLElement {
     }
 
     on(view.practice, 'click', async () => {
+      unlockAudio();
       stopDemo();
-      const module = await import('./practice.js').catch(() => null);
+      const [module] = await Promise.all([import('./practice.js').catch(() => null), loadScenes()]);
       if (view.practice.hidden || !view.practice.isConnected) return;
       if (!module) return announcer.handle('toast', [{ id: 'retryPractice' }]);
       practice = module.startPractice(view, announcer, createGame, state.level.seed, en, draw, () => {
@@ -379,7 +387,7 @@ class CrossToTheMess extends HTMLElement {
         view.prompt(prompt());
         draw();
         syncLoop();
-      }, calendar);
+      }, calendar, { cues, synth, unlock: unlockAudio });
       practice.repeat();
       syncLoop();
     });
@@ -400,6 +408,7 @@ class CrossToTheMess extends HTMLElement {
     on(document, 'visibilitychange', () => {
       if (document.hidden) {
         game.pause();
+        practice?.stopAudio?.();
         synth.suspend();
       }
       syncLoop();
@@ -445,6 +454,7 @@ class CrossToTheMess extends HTMLElement {
       unfit();
       announcer.stop();
       view.hideToast();
+      practice?.stopAudio?.();
       synth.close();
     };
   }

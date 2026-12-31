@@ -680,3 +680,53 @@ test('resuming a paused replay continues the replay instead of starting a new ru
   assert.equal(state.mode, 'play');
   board.disconnectedCallback();
 });
+
+test('pausing during a replay preserves held direction and queued move', async (t) => {
+  const { board, canvas, frame, intersect } = await mountBoard(t);
+  const { state } = board.game;
+  const get = name => board.shadowRoot.querySelector(`[data-el="${name}"]`);
+  intersect(true);
+  canvas.focus();
+
+  // Hold ArrowLeft, queue a move mid-hop, then end the run.
+  let now = 0;
+  frame(0);
+  press('ArrowLeft');
+  frame((now += 20));
+  press('ArrowUp');
+  for (let i = 0; i < 25; i++) frame((now += 20));
+  const expected = { col: state.player.col, row: state.player.row };
+
+  state.lives = 1;
+  const minC = Math.min(state.player.fromCol, state.player.col);
+  for (const r of [state.player.fromRow, state.player.row]) {
+    state.level.lanes[r] = {
+      type: 'road', kind: 'cycle', dir: 1, speed: 0,
+      ents: [{ x: minC - 0.5, len: 2, phase: 0 }],
+    };
+  }
+  board.game.step(1 / 60);
+  assert.equal(state.mode, 'over');
+  for (let i = 0; i < 30 && state.shake > 0; i++) frame((now += 20));
+
+  await import('../src/replay.js');
+  await new Promise(resolve => setImmediate(resolve));
+  await get('replay').onclick();
+  frame((now += 20));
+  frame((now += 20));
+  frame((now += 20));
+  assert.ok(state.held, 'held direction is active in replay');
+  assert.ok(state.queued, 'queued move is active in replay');
+
+  // Pause and resume during the replay, then finish the remaining frames.
+  board.game.pause();
+  assert.equal(state.paused, true);
+  assert.ok(state.held, 'held direction survives pause during replay');
+  assert.ok(state.queued, 'queued move survives pause during replay');
+  get('overlay-btn').dispatchEvent(new Event('click'));
+  now = countDown(frame, now);
+  for (let i = 0; i < 24; i++) frame((now += 20));
+
+  assert.deepEqual({ col: state.player.col, row: state.player.row }, expected);
+  board.disconnectedCallback();
+});

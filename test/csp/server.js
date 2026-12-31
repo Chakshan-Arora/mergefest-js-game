@@ -9,6 +9,7 @@ const scripts = new Map([
   ['/practice.js', readFileSync(new URL('../../dist/practice.js', import.meta.url))],
   ['/demo.js', readFileSync(new URL('../../dist/demo.js', import.meta.url))],
   ['/replay.js', readFileSync(new URL('../../dist/replay.js', import.meta.url))],
+  ['/scenes.js', readFileSync(new URL('../../dist/scenes.js', import.meta.url))],
   ['/lang/hi.js', readFileSync(new URL('../../dist/lang/hi.js', import.meta.url))],
 ]);
 
