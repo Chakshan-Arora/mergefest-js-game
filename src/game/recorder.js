@@ -9,10 +9,10 @@ export function createRecorder(seed = 1, cal = null) {
 
   return {
     step(state) {
-      if (!state.paused && !state.countdown) {
-        tick += 1;
-        if (!state.queued) queued = -1;
-      }
+      if (!state.paused && !state.countdown) tick += 1;
+    },
+    sync(state) {
+      if (!state.queued) queued = -1;
     },
     move(dc, dr, state) {
       if (!state?.paused && !state?.countdown) {

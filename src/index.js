@@ -319,7 +319,7 @@ class CrossToTheMess extends HTMLElement {
         }
         calendar = calendarModule?.calendarEvent(run.date) || null;
         crossings.length = 0;
-        game.restart(run.seed, calendar);
+        game.restart(run.seed ?? Math.floor(Math.random() * 2147483646) + 1, calendar);
         recorder = createRecorder(state.level.seed, calendar?.id || null);
       } else game.resume();
       canvas.focus();
@@ -335,6 +335,7 @@ class CrossToTheMess extends HTMLElement {
         if (replayer) replayer.step?.();
         else recorder.step(state);
         game.step(dt);
+        if (!replayer) recorder.sync(state);
         // Give the board a second on screen before fetching an optional walk.
         if (eligible && --idle === 0) {
           import('./demo.js').then(module => {

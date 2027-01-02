@@ -730,3 +730,27 @@ test('pausing during a replay preserves held direction and queued move', async (
   assert.deepEqual({ col: state.player.col, row: state.player.row }, expected);
   board.disconnectedCallback();
 });
+
+test('Run again without a seed attribute picks a fresh random seed via Math.random', async (t) => {
+  let r = 0.5;
+  t.mock.method(Math, 'random', () => r);
+  const { board, canvas, intersect } = await mountBoard(t, { seed: null });
+  const { state } = board.game;
+  const get = name => board.shadowRoot.querySelector(`[data-el="${name}"]`);
+  intersect(true);
+  canvas.focus();
+
+  board.game.move(1, 0);
+  state.lives = 1;
+  state.level.lanes[state.player.fromRow] = {
+    type: 'road', kind: 'cycle', dir: 1, speed: 0,
+    ents: [{ x: state.player.fromCol - 0.5, len: 2, phase: 0 }],
+  };
+  board.game.step(1 / 60);
+  assert.equal(state.mode, 'over');
+
+  r = 0.25;
+  get('overlay-btn').dispatchEvent(new Event('click'));
+  assert.equal(state.level.seed, Math.floor(0.25 * 2147483646) + 1);
+  board.disconnectedCallback();
+});

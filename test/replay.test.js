@@ -29,6 +29,7 @@ test('recorded run with pause, countdown, and held keys replays identically', ()
     for (let i = 0; i < ticks; i++) {
       recorder.step(game.state);
       game.step(dt);
+      recorder.sync(game.state);
     }
   }
 
@@ -135,6 +136,7 @@ test('pausing mid-hop drops the queued move from the recording and stays in sync
     for (let i = 0; i < ticks; i++) {
       recorder.step(game.state);
       game.step(dt);
+      recorder.sync(game.state);
     }
   }
 
@@ -182,6 +184,7 @@ test('pausing with a key held and resuming without releasing keeps hold locked i
     for (let i = 0; i < ticks; i++) {
       recorder.step(game.state);
       game.step(dt);
+      recorder.sync(game.state);
     }
   }
 
@@ -228,6 +231,48 @@ test('pausing with a key held and resuming without releasing keeps hold locked i
   const replayed = createGame({ seed: replay.seed });
   const player = createPlayer(replay, replayed);
   for (let i = 0; i < 117; i++) {
+    player.step();
+    replayed.step(dt);
+  }
+  assert.deepEqual(
+    { col: replayed.state.player.col, row: replayed.state.player.row },
+    { col: game.state.player.col, row: game.state.player.row },
+  );
+});
+
+test('queuing a move right after a queued move plays does not drop the played move', () => {
+  const seed = 42;
+  const game = createGame({ seed });
+  const recorder = createRecorder(seed);
+
+  function stepGame(ticks = 1) {
+    for (let i = 0; i < ticks; i++) {
+      recorder.step(game.state);
+      game.step(dt);
+      recorder.sync(game.state);
+    }
+  }
+
+  function doMove(dc, dr) {
+    const res = game.move(dc, dr);
+    if (res !== 'rejected') recorder.move(dc, dr, game.state);
+    return res;
+  }
+
+  stepGame(15);
+  assert.equal(doMove(-1, 0), 'moved');
+  stepGame(1);
+  assert.equal(doMove(0, -1), 'queued');
+  while (game.state.queued) stepGame(1);
+  // Queued move just played and started a new hop; queue another before the next tick.
+  assert.equal(doMove(-1, 0), 'queued');
+  stepGame(20);
+
+  assert.equal(recorder.data().events.length, 3);
+  const replay = decodeReplay(encodeReplay(recorder.data()));
+  const replayed = createGame({ seed: replay.seed });
+  const player = createPlayer(replay, replayed);
+  for (let i = 0; i < 60; i++) {
     player.step();
     replayed.step(dt);
   }
